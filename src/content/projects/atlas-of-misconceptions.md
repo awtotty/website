@@ -6,8 +6,6 @@ url: "https://www.austin-totty.com/atlas/"
 tags: ["Mathematics", "Education", "Data visualization"]
 ---
 
-The **Atlas of Misconceptions** is an interactive map of school mathematics. Start with a subject or search for a skill, then follow the links to see where the same wrong-answer patterns appear in other topics.
+[The Atlas of Misconceptions](/atlas/) is an interactive map of the [Eedi Misconceptions Graph](https://huggingface.co/datasets/Eedi/Eedi-Misconceptions-Graph).
 
-[Open the Atlas](/atlas/)
 
-The map is based on the [Eedi Misconceptions Graph](https://huggingface.co/datasets/Eedi/Eedi-Misconceptions-Graph). Its links show patterns tagged in the dataset, not how often students make those mistakes.
