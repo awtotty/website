@@ -721,7 +721,7 @@ function atlasPlate() {
     h('section', { class: 'margin-key' },
       h('h3', null, 'Key'),
       h('ul', { class: 'key-text' },
-        h('li', null, h('span', { class: 'key-mark' }, patternSwatch('stipple', 16)), 'Skills in Eedi’s catalogue'),
+        h('li', null, h('span', { class: 'key-mark' }, patternSwatch('stipple', 16)), 'Skills'),
         h('li', null, h('span', { class: 'key-mark' }, routeSwatch()), 'Misconceptions shared'))),
     h('section', null,
       h('h3', null, 'Subjects'),
