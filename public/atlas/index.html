@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas of Misconceptions</title>
+  <base href="/atlas/">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="atlas.css">
+  <script defer src="vendor/d3.min.js"></script>
+  <script defer src="atlas.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-view="plate">
+  <!-- Region textures are shared by every plate. Patterns, not hues: plum stays reserved for misconceptions. -->
+  <svg class="pattern-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="pat-stipple" width="9" height="9" patternUnits="userSpaceOnUse">
+        <rect class="pat-ground" width="9" height="9"/>
+        <circle class="pat-dot" cx="1.5" cy="2" r=".75"/><circle class="pat-dot" cx="6.2" cy="1.1" r=".6"/>
+        <circle class="pat-dot" cx="4" cy="5.4" r=".8"/><circle class="pat-dot" cx="8.1" cy="7.3" r=".6"/>
+        <circle class="pat-dot" cx="1.2" cy="7.8" r=".55"/>
+      </pattern>
+      <pattern id="pat-contour" width="16" height="16" patternUnits="userSpaceOnUse">
+        <rect class="pat-ground" width="16" height="16"/>
+        <circle class="pat-line" cx="8" cy="8" r="6.4"/><circle class="pat-line" cx="8" cy="8" r="3.4"/>
+        <circle class="pat-dot" cx="8" cy="8" r=".7"/>
+      </pattern>
+      <pattern id="pat-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect class="pat-ground" width="5" height="5"/>
+        <line class="pat-line" x1="0" y1="0" x2="0" y2="5"/>
+      </pattern>
+      <pattern id="pat-crosshatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect class="pat-ground" width="6" height="6"/>
+        <line class="pat-line" x1="0" y1="0" x2="0" y2="6"/><line class="pat-line" x1="0" y1="0" x2="6" y2="0"/>
+      </pattern>
+    </defs>
+  </svg>
+  <div class="shell">
+    <main>
+      <section class="intro titlebar">
+        <div class="title-block">
+          <h1><a href="#atlas" class="home-link">Atlas of <em>Misconceptions</em></a></h1>
+        </div>
+        <button type="button" id="index-toggle" aria-label="Search" aria-controls="index-slot" aria-haspopup="dialog" aria-expanded="false">
+          <span class="search-button-text">Search</span><kbd title="Press / to search" aria-hidden="true">/</kbd>
+          <svg class="search-button-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.1 15.1 4.4 4.4"/>
+          </svg>
+        </button>
+      </section>
+      <div class="wayfinding">
+        <nav aria-label="Breadcrumb"><ol id="crumbs" class="crumbs"></ol></nav>
+      </div>
+      <noscript>This explorer needs JavaScript to load and draw the graph.</noscript>
+      <p id="load-error" role="alert" hidden></p>
+      <div class="workspace" id="workspace" aria-busy="true">
+        <section id="plate-view" class="plate-view" aria-labelledby="plate-title"><p class="plate-loading">Loading the atlas…</p></section>
+        <dialog id="index-slot" class="index-slot" aria-label="Atlas index">
+        <aside class="browse" id="index" aria-label="Find a node">
+          <div class="index-head">
+            <button type="button" id="index-close" class="index-close" aria-label="Close the index">Close <kbd aria-hidden="true">esc</kbd></button>
+          </div>
+          <form id="search-form" role="search">
+            <label for="query" class="visually-hidden">Search the atlas index</label>
+            <input type="search" id="query" placeholder="Search the atlas…" autocomplete="off" disabled>
+            <button type="button" id="clear-query" aria-label="Clear search" hidden>×</button>
+          </form>
+          <div id="search-options">
+            <div class="filters" role="group" aria-label="Node type">
+              <button type="button" data-type="all" aria-pressed="true">All</button>
+              <button type="button" data-type="subject" aria-pressed="false">Subjects</button>
+              <button type="button" data-type="topic" aria-pressed="false">Topics</button>
+              <button type="button" data-type="crossing" aria-pressed="false">Crossings</button>
+              <button type="button" data-type="skill" aria-pressed="false">Skills</button>
+              <button type="button" data-type="misconception" aria-pressed="false">Misconceptions</button>
+            </div>
+            <div id="curriculum-filters" class="curriculum-filters" hidden>
+              <label for="subject">Subject</label>
+              <select id="subject"></select>
+              <label for="topic">Topic</label>
+              <select id="topic"></select>
+            </div>
+          </div>
+          <div id="curriculum-browser">
+            <nav id="curriculum-path" aria-label="Curriculum path"></nav>
+            <a id="directory-map" class="directory-map" hidden>Open map →</a>
+          </div>
+          <div id="results-info" class="results-info eyebrow" role="status">Loading the graph…</div>
+          <ul id="results" class="results"></ul>
+          <div id="browse-pager" class="pager browse-pager pager-empty" role="group" aria-label="Browse results pages">
+            <button type="button" id="browse-prev" aria-label="Previous results page">← Prev</button>
+            <button type="button" id="browse-next" aria-label="Next results page">Next →</button>
+          </div>
+        </aside>
+        </dialog>
+        <section class="atlas-card" id="record" aria-labelledby="focus-title" hidden>
+          <header class="atlas-card-head">
+            <div class="focus-top">
+              <span id="focus-type" class="badge"></span>
+            </div>
+            <h2 id="focus-title" tabindex="-1">Loading graph…</h2>
+            <p id="focus-meta"></p>
+            <p id="focus-regions" class="focus-regions" hidden></p>
+          </header>
+          <section id="connection-list-view" aria-label="Connections">
+            <div class="connection-search">
+              <label id="connection-query-label" for="connection-query">Filter connections</label>
+              <input id="connection-query" type="search" placeholder="Type to filter…" autocomplete="off">
+              <p id="connection-info" class="results-info eyebrow" role="status"></p>
+            </div>
+            <ul id="connection-list" class="connection-list"></ul>
+          </section>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <span id="stats"></span>
+      <span>Visualization adapted from <a href="https://huggingface.co/datasets/Eedi/Eedi-Misconceptions-Graph">Eedi Misconceptions Graph v1.0</a> by Eedi · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+    </footer>
+    <button type="button" id="back-to-top" class="back-to-top" hidden><span aria-hidden="true">↑</span> Back to top</button>
+  </div>
+</body>
+</html>
