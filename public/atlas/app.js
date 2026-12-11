@@ -332,9 +332,7 @@ function connectionRow({ key }) {
   button.type = 'button';
   button.className = `connection-row ${node.type}`;
   const text = document.createElement('span');
-  const title = document.createElement('strong');
-  title.textContent = node.label;
-  text.append(title);
+  text.append(h('span', { class: 'connection-name' }, node.label));
   const meta = document.createElement('small');
   meta.textContent = node.subject ? `${node.subject} / ${node.topic} / ${node.subtopic} · #${node.id}` : `#${node.id}`;
   text.append(meta);
