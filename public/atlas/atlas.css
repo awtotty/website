@@ -144,6 +144,7 @@ html:has(#index-slot[open]) { overflow: hidden; }
 .count-backing { fill: var(--mint); fill-opacity: .92; }
 .plate-labels { pointer-events: none; }
 .district { stroke-opacity: .7; opacity: .8; }
+.district-leader { stroke: #1f4a34; stroke-opacity: .55; fill: none; }
 .district-label { font: italic 600 12px Georgia, serif; fill: #1f4a34; letter-spacing: .03em; text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4.8px; stroke-linejoin: round; }
 .skill-dot { cursor: pointer; }
 .skill-dot circle { fill: var(--green); fill-opacity: .72; stroke: var(--surface); stroke-width: 1.2; transition: fill 120ms, fill-opacity 120ms; }
@@ -296,7 +297,10 @@ html:has(#index-slot[open]) { overflow: hidden; }
   .crumbs a > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .crumbs li[aria-current] { flex: 1 0 9ch; line-height: var(--wayfinding-height); }
   .plate-wide { display: none; }
-  .atlas-layout .starting-points, .atlas-layout .margin-key { display: none; }
+  .atlas-layout .margin-key { display: none; }
+  /* Starting points stay on phones, under the subject cards, with full-size tap targets. */
+  .atlas-layout .starting-points { flex-direction: column; align-items: stretch; gap: 6px; margin: 12px 10px 0; }
+  .starting-points a { display: inline-flex; align-items: center; min-height: 44px; }
   .cartouche { position: static; max-width: none; margin: 10px 10px 4px; }
   .region-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; list-style: none; margin: 0; padding: 10px; }
   .region-grid > li { display: flex; }

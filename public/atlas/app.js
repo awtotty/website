@@ -23,6 +23,10 @@ const hasCurriculumFilters = (kind) => kind === 'skill' || kind === 'misconcepti
 const isIndexSearch = () => Boolean($('query').value.trim());
 const isTreeBrowse = () => !isIndexSearch() && (type === 'all' || type === 'subject' || type === 'topic');
 const byLabel = (a, b) => a.label.localeCompare(b.label) || a.key.localeCompare(b.key, undefined, { numeric: true });
+// Search ranks broader entries first when they match a query equally well, so a topic is not buried under its skills.
+const SEARCH_RANK = { subject: 0, topic: 1, crossing: 2, skill: 3, misconception: 4 };
+// Drops a plural s from each word, so "fraction" matches "Fractions" exactly.
+const singular = (text) => text.replace(/(?<!s)s\b/g, '');
 
 function install({ skills, misconceptions, links }) {
   for (const [id, label, subject, topic, subtopic] of skills) {
@@ -109,10 +113,12 @@ function searchCatalog(text, { type = 'all', subject = '', topic = '' } = {}) {
     return matchesSkill(node);
   });
   if (!terms.length) return matching;
-  const score = (n) => (n.searchLabel === query ? 100 : 0) + (n.searchLabel.includes(query) ? 20 : 0) +
+  const singularQuery = singular(query);
+  const score = (n) => (singular(n.searchLabel) === singularQuery ? 100 : 0) + (n.searchLabel.includes(query) ? 20 : 0) +
     terms.filter((term) => n.searchLabel.includes(term)).length;
   return matching.filter((n) => terms.every((word) => n.searchText.includes(word)))
-    .map((n) => ({ node: n, score: score(n) })).sort((a, b) => b.score - a.score || byLabel(a.node, b.node))
+    .map((n) => ({ node: n, score: score(n) }))
+    .sort((a, b) => b.score - a.score || SEARCH_RANK[a.node.type] - SEARCH_RANK[b.node.type] || byLabel(a.node, b.node))
     .map(({ node }) => node);
 }
 
