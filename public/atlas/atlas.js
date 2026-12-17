@@ -893,12 +893,16 @@ function regionPlate(region) {
 
 // A subtopic's name follows an arc inside its circle (top, bottom, then turned a little either way), else just outside
 // it, at the first spot where no drawn letter touches a skill dot or another name. Names are drawn above the dots with
-// a paper outline and take no pointer events, so every dot stays clickable. Bigger subtopics choose first; a name with
-// no clear spot is left to the subtopic's tip and the skill index.
-function placeDistrictNames(layer, districts, dots, size) {
+// a paper outline and take no pointer events, so every dot stays clickable. Bigger subtopics choose first. An arc can
+// hold only about 2.4 radii of text, so a long name on a small circle never fits one; such names, and any other with no
+// clear arc, are then set level beside their circle (see placeLevelNames). A name with no clear spot at all is left to
+// the subtopic's tip and the skill index. avoid lists boxes outside the map, such as the dot key, that level names keep
+// clear of.
+function placeDistrictNames(layer, districts, dots, size, { bounds, avoid = [] } = {}) {
   layer.selectAll('*').remove();
   plateMeasure.font = `italic 600 ${size}px Georgia, serif`;
   const taken = [];
+  const unplaced = [];
   const onDot = (b) => dots.some((d) => Math.hypot(Math.max(b.x, Math.min(d.x, b.x + b.width)) - d.x,
     Math.max(b.y, Math.min(d.y, b.y + b.height)) - d.y) < d.r + 1);
   const order = districts.map((d, i) => ({ ...d, i })).sort((a, b) => b.p.r - a.p.r);
@@ -920,7 +924,68 @@ function placeDistrictNames(layer, districts, dots, size) {
       taken.push(...boxes);
       return true;
     });
-    if (!clear) { path.remove(); text.remove(); }
+    if (!clear) { path.remove(); text.remove(); unplaced.push({ name, p, i }); }
+  }
+  if (unplaced.length && bounds) placeLevelNames(layer, unplaced, { districts, onDot, taken: [...taken, ...avoid], bounds, size });
+}
+
+// A name that found no arc is wrapped to one, two or three level lines and set just outside its own circle, at the
+// nearest spot (top first, then around) that stays on the plate, touches no skill dot or other name, and does not sit
+// inside another subtopic's circle. A name that has to stand off its circle gets a short leader line back to it.
+function placeLevelNames(layer, unplaced, { districts, onDot, taken, bounds, size }) {
+  const font = `italic 600 ${size}px Georgia, serif`;
+  const lineHeight = size * 1.15;
+  const spacing = size * .03;
+  const meetsCircle = (b, c) => Math.hypot(Math.max(b.x, Math.min(c.x, b.x + b.width)) - c.x,
+    Math.max(b.y, Math.min(c.y, b.y + b.height)) - c.y) < c.r;
+  const angles = [-90, -60, -120, 90, 60, 120, -30, -150, 30, 150, 0, 180, -75, -105, 75, 105, -45, -135, 45, 135, -15, -165, 15, 165]
+    .map((degrees) => degrees * Math.PI / 180);
+  for (const { name, p } of unplaced) {
+    const longest = Math.max(...name.split(/\s+/).map((word) => wrapText(word, Infinity, font).width));
+    const wraps = [];
+    for (const limit of [Infinity, Math.max(2 * p.r, 9 * size), Math.max(2 * p.r, 6 * size), longest]) {
+      const { lines } = wrapText(name, limit, font);
+      if (lines.length <= 3 && !wraps.some((w) => w.lines.length === lines.length)) {
+        const widths = lines.map((line) => wrapText(line, Infinity, font).width + line.length * spacing);
+        wraps.push({ lines, width: Math.max(...widths), height: lines.length * lineHeight });
+      }
+    }
+    const fitsOnPlate = (b) => b.x >= bounds.x + 2 && b.y >= bounds.y + 2 &&
+      b.x + b.width <= bounds.x + bounds.width - 2 && b.y + b.height <= bounds.y + bounds.height - 2;
+    const clearOf = (b) => fitsOnPlate(b) && !onDot(b) && !taken.some((t) => boxesMeet(b, t, 1)) &&
+      !districts.some((d) => d.p !== p && meetsCircle(b, d.p));
+    const g = layer.append('g').attr('class', 'district-level');
+    let placed = false;
+    for (const gap of [.35, 1, 2, 3.2, 4.5, 6].map((step) => step * size)) {
+      for (const { lines, width, height } of wraps) {
+        for (const angle of angles) {
+          const ux = Math.cos(angle), uy = Math.sin(angle);
+          const reach = p.r + gap + Math.abs(ux) * width / 2 + Math.abs(uy) * height / 2;
+          const box = { x: p.x + ux * reach - width / 2, y: p.y + uy * reach - height / 2, width, height };
+          if (!clearOf(box)) continue;
+          // The leader runs from the circle's edge to the nearest point of the name; check it misses the dots too.
+          const from = { x: p.x + ux * p.r, y: p.y + uy * p.r };
+          const to = { x: Math.max(box.x, Math.min(from.x, box.x + box.width)), y: Math.max(box.y, Math.min(from.y, box.y + box.height)) };
+          const leader = Math.hypot(to.x - from.x, to.y - from.y) > size * .8;
+          if (leader && d3.range(.15, 1, .1).some((u) => onDot({ x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u, width: 0, height: 0 }))) continue;
+          g.selectAll('*').remove();
+          if (leader) g.append('line').attr('class', 'district-leader').attr('x1', from.x).attr('y1', from.y).attr('x2', to.x).attr('y2', to.y)
+            .style('stroke-width', `${size / 12}px`);
+          const text = g.append('text').attr('class', 'district-label').style('font-size', `${size}px`)
+            .style('stroke-width', `${size * .4}px`);
+          lines.forEach((line, n) => text.append('tspan').attr('x', box.x + width / 2)
+            .attr('y', box.y + n * lineHeight + (lineHeight + size * .7) / 2).text(line));
+          const boxes = glyphBoxes(text.node());
+          if (boxes.some((b) => onDot(b) || taken.some((t) => boxesMeet(b, t, 1)) || districts.some((d) => d.p !== p && meetsCircle(b, d.p)))) continue;
+          taken.push(...boxes);
+          placed = true;
+          break;
+        }
+        if (placed) break;
+      }
+      if (placed) break;
+    }
+    if (!placed) g.remove();
   }
 }
 
@@ -983,13 +1048,17 @@ function topicPlate(topic) {
   key.attr('transform', `translate(${S - 14},${H - 14})`);
   // Subtopic names and the key keep at least about 10.5 CSS px. The plate grows downwards to fit a larger key.
   watchPlateScale(svg.node(), (k) => {
-    placeDistrictNames(names, districtNames, dotCircles, Math.min(Math.max(12, 10.5 * k), 20));
     const grow = Math.min(Math.max(1, k), (S - 28) / 200);
     const height = S + 12 - 2 * keyRadius + grow * (28 + 2 * keyRadius);
     svg.attr('viewBox', `0 0 ${S} ${height}`);
     svg.select('.graticule').remove();
     drawGraticule(svg, S, height, 80);
     key.attr('transform', `translate(${S - 14},${height - 14})${grow > 1 ? ` scale(${grow})` : ''}`);
+    // Names set level beside their circles keep off the key.
+    const keyBox = key.node().getBBox();
+    const keyArea = { x: S - 14 + keyBox.x * grow - 4, y: height - 14 + keyBox.y * grow - 4, width: keyBox.width * grow + 8, height: keyBox.height * grow + 8 };
+    placeDistrictNames(names, districtNames, dotCircles, Math.min(Math.max(12, 10.5 * k), 20),
+      { bounds: { x: 0, y: 0, width: S, height }, avoid: [keyArea] });
   });
   const plate = plateFigure(`Topic map: ${topic.name}`,
     cartouche('Topic', topic.name, [
